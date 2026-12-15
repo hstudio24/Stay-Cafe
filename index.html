@@ -122,6 +122,126 @@
       scrollbar-width: none;
     }
   </style>
+<style id="refine-css">
+:root{--mn-bg:rgba(255,250,240,.92);--mn-border:#DCCDB0;--mn-shadow:0 12px 32px -6px rgba(59,43,32,.22);--mn-pill:#764E30;--mn-text:#645240;--mn-active:#FFFAF0;--vs-bg:#FFFAF0;--vs-text:#3B2B20;--vs-muted:#645240;--vs-border:#DCCDB0;--vs-tint:#FAF3E6;--vs-soft:#E4EAD6;--vs-sel:#4A5E38;--vs-accent:#764E30;--vs-accent-hover:#5E3D24;--vs-accent-text:#FFFAF0;--vs-display:'Fraunces','Noto Sans SC',Georgia,serif;}
+/* ================= REFINEMENT PATCH ================= */
+/* 1. No sideways swipe: clip overflow on the root without creating a scroll container (keeps sticky header working) */
+html { overflow-x: hidden; }
+body { overflow-x: visible; }
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
+}
+html, body { max-width: 100%; overscroll-behavior-x: none; }
+.no-scrollbar { overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+#menu, #reserve, #events, #location { scroll-margin-top: 5rem; }
+
+/* 2. Floating bottom nav */
+#mnav {
+  position: fixed; left: 12px; right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 40; padding: 6px; border-radius: 9999px;
+  background: var(--mn-bg); border: 1px solid var(--mn-border); box-shadow: var(--mn-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+  max-width: 440px; margin-inline: auto;
+}
+@media (min-width: 768px) { #mnav { display: none; } }
+#mnav .mn-track { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#mnav .mn-pill {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 9999px;
+  background: var(--mn-pill); box-shadow: 0 6px 14px -6px var(--mn-pill);
+  transform: translate3d(0, 0, 0); will-change: transform, width; pointer-events: none;
+  transition: transform .5s cubic-bezier(.22, 1, .36, 1), width .5s cubic-bezier(.22, 1, .36, 1);
+}
+#mnav .mn-item {
+  position: relative; z-index: 1; min-height: 50px; padding: 7px 0 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 0; background: none; border-radius: 9999px; cursor: pointer; text-decoration: none;
+  font: inherit; font-size: 11px; font-weight: 700; line-height: 1.1; letter-spacing: .01em;
+  color: var(--mn-text); -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  transition: color .3s ease, transform .18s ease;
+}
+#mnav .mn-item:active { transform: scale(.93); }
+#mnav .mn-item:focus-visible { outline: 2px solid var(--mn-pill); outline-offset: 2px; }
+#mnav .mn-item.is-active { color: var(--mn-active); }
+#mnav .mn-ico { position: relative; display: block; line-height: 0; }
+#mnav .mn-ico > svg { width: 20px; height: 20px; transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+#mnav .mn-item.is-active .mn-ico > svg { transform: translateY(-1px) scale(1.1); }
+#mnav .mn-ico .mn-badge, #mnav .mn-ico #mobileBagBadge, #mnav .mn-ico #mobile-bag-badge, #mnav .mn-ico #mobileBagCount {
+  position: absolute !important; top: -6px; right: -10px; left: auto; margin: 0;
+}
+#mnav .mn-ico .mn-badge[hidden] { display: none !important; }
+@keyframes mn-bump { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
+#mnav .mn-bump { animation: mn-bump .45s ease; }
+
+/* 3. Variant picker (bottom sheet on phones, centred card on larger screens) */
+html.vs-lock { overflow: hidden; }
+.vs { position: fixed; inset: 0; z-index: 60; overflow: hidden; visibility: hidden; pointer-events: none; transition: visibility 0s linear .35s; }
+.vs.is-open { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+.vs-backdrop { position: absolute; inset: 0; background: rgba(28, 20, 14, .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .3s ease; }
+.vs.is-open .vs-backdrop { opacity: 1; }
+.vs-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; margin-inline: auto; width: 100%; max-width: 480px;
+  max-height: 88vh; max-height: 88dvh; display: flex; flex-direction: column;
+  background: var(--vs-bg); color: var(--vs-text); border: 1px solid var(--vs-border); border-bottom: 0;
+  border-radius: 28px 28px 0 0; box-shadow: 0 -20px 50px -12px rgba(28, 20, 14, .35);
+  transform: translate3d(0, 100%, 0); transition: transform .38s cubic-bezier(.22, 1, .36, 1);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.vs.is-open .vs-sheet { transform: translate3d(0, 0, 0); }
+@media (min-width: 640px) {
+  .vs-sheet { bottom: auto; top: 50%; border-radius: 28px; border-bottom: 1px solid var(--vs-border); max-height: 85vh;
+    transform: translate3d(0, calc(-50% + 24px), 0) scale(.96); opacity: 0; transition: transform .35s cubic-bezier(.22, 1, .36, 1), opacity .25s ease; }
+  .vs.is-open .vs-sheet { transform: translate3d(0, -50%, 0) scale(1); opacity: 1; }
+}
+.vs-grab { width: 42px; height: 4px; border-radius: 9999px; background: var(--vs-border); margin: 10px auto 2px; flex: none; }
+@media (min-width: 640px) { .vs-grab { display: none; } }
+.vs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 20px 4px; flex: none; }
+.vs-kicker { margin: 0 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--vs-muted); }
+.vs-title { margin: 0; font-family: var(--vs-display); font-size: 21px; line-height: 1.25; font-weight: 700; color: var(--vs-text); }
+.vs-x { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9999px; border: 1px solid var(--vs-border); background: var(--vs-tint); color: var(--vs-text); cursor: pointer; transition: background .2s; }
+.vs-x:hover { background: var(--vs-soft); }
+.vs-x svg { width: 16px; height: 16px; }
+.vs-desc { margin: 4px 20px 0; font-size: 13px; line-height: 1.5; color: var(--vs-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: none; }
+.vs-groups { padding: 14px 20px 6px; overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
+.vs-group + .vs-group { margin-top: 16px; }
+.vs-glabel { margin: 0 0 8px; font-size: 12px; font-weight: 800; color: var(--vs-text); letter-spacing: .02em; }
+.vs-opts { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vs-opts.is-list { grid-template-columns: 1fr; }
+.vs-opt {
+  position: relative; display: flex; align-items: center; gap: 10px; text-align: left; width: 100%;
+  padding: 12px 14px; border-radius: 16px; border: 1.5px solid var(--vs-border); background: var(--vs-tint);
+  color: var(--vs-text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  transition: border-color .2s, background .2s, transform .15s, box-shadow .2s; -webkit-tap-highlight-color: transparent;
+}
+.vs-opt:active { transform: scale(.98); }
+.vs-opt:focus-visible { outline: 2px solid var(--vs-sel); outline-offset: 2px; }
+.vs-opt[aria-checked="true"] { border-color: var(--vs-sel); background: var(--vs-soft); box-shadow: 0 0 0 1px var(--vs-sel) inset; }
+.vs-ico { flex: none; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; background: var(--vs-bg); border: 1px solid var(--vs-border); color: var(--vs-sel); }
+.vs-ico svg { width: 18px; height: 18px; }
+.vs-olabel { flex: 1 1 auto; min-width: 0; line-height: 1.25; }
+.vs-oprice { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--vs-muted); }
+.vs-check { flex: none; width: 20px; height: 20px; border-radius: 9999px; border: 1.5px solid var(--vs-border); display: grid; place-items: center; color: transparent; background: var(--vs-bg); transition: all .2s; }
+.vs-check svg { width: 12px; height: 12px; }
+.vs-opt[aria-checked="true"] .vs-check { background: var(--vs-sel); border-color: var(--vs-sel); color: var(--vs-bg); }
+.vs-foot { padding: 12px 20px 18px; flex: none; border-top: 1px solid var(--vs-border); background: var(--vs-bg); }
+.vs-cta {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 15px 22px; border: 0; border-radius: 9999px; cursor: pointer; font: inherit; font-size: 15px; font-weight: 800;
+  background: var(--vs-accent); color: var(--vs-accent-text); box-shadow: 0 10px 22px -10px var(--vs-accent);
+  transition: background .2s, transform .15s;
+}
+.vs-cta:hover { background: var(--vs-accent-hover); }
+.vs-cta:active { transform: scale(.98); }
+.vs-cta:focus-visible { outline: 2px solid var(--vs-sel); outline-offset: 3px; }
+.vs-cta-l { display: inline-flex; align-items: center; gap: 8px; }
+.vs-cta-l svg { width: 18px; height: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #mnav .mn-pill, #mnav .mn-item, #mnav .mn-ico > svg, .vs-sheet, .vs-backdrop, .vs-opt { transition: none !important; }
+  #mnav .mn-bump { animation: none; }
+}
+
+</style>
 </head>
 <body class="bg-cream text-roast selection:bg-lightSage selection:text-roast pb-24 md:pb-0">
 
@@ -598,45 +718,23 @@
   </footer>
 
   <!-- ==================== MOBILE FLOATING GLASS BOTTOM NAV ==================== -->
-  <nav aria-label="Mobile quick navigation"
-       class="md:hidden fixed bottom-3 inset-x-3 z-40 bg-card/90 backdrop-blur-lg border border-border rounded-full shadow-float p-1.5">
-    <div class="relative grid grid-cols-4 items-center text-xs font-semibold">
-      <!-- Sliding Active Pill -->
-      <div id="mobileNavPill"
-           class="absolute top-0 bottom-0 left-0 w-1/4 bg-tint rounded-full transition-transform duration-300 ease-out pointer-events-none"></div>
-
-      <a href="#menu" data-mobile-nav="menu"
-         class="mobile-nav-item relative z-10 flex flex-col items-center justify-center py-2 text-roast rounded-full focus:outline-none">
-        <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>
-        </svg>
+  <nav id="mnav" aria-label="Mobile quick navigation">
+    <div class="mn-track">
+      <span class="mn-pill" aria-hidden="true"></span>
+      <a href="#menu" class="mn-item" data-target="menu">
+        <span class="mn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></span>
         <span data-i18n="mobileMenu">Menu</span>
       </a>
-
-      <a href="#reserve" data-mobile-nav="reserve"
-         class="mobile-nav-item relative z-10 flex flex-col items-center justify-center py-2 text-muted rounded-full focus:outline-none">
-        <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
-        </svg>
+      <a href="#reserve" class="mn-item" data-target="reserve">
+        <span class="mn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
         <span data-i18n="mobileReserve">Reserve</span>
       </a>
-
-      <button type="button" id="mobileBagBtn" data-mobile-nav="bag"
-              class="mobile-nav-item relative z-10 flex flex-col items-center justify-center py-2 text-muted rounded-full focus:outline-none">
-        <div class="relative">
-          <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
-          </svg>
-          <span id="mobileBagBadge" class="hidden absolute -top-1.5 -right-2.5 min-w-[1rem] h-4 px-1 text-[10px] font-bold rounded-full bg-primary text-card flex items-center justify-center">0</span>
-        </div>
+      <button type="button" class="mn-item" data-target="bag" aria-haspopup="dialog">
+        <span class="mn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span id="mobileBagBadge" class="hidden mn-badge min-w-[1rem] h-4 px-1 text-[10px] font-bold rounded-full bg-primary text-card flex items-center justify-center">0</span></span>
         <span data-i18n="mobileBag">Bag</span>
       </button>
-
-      <a href="#location" data-mobile-nav="location"
-         class="mobile-nav-item relative z-10 flex flex-col items-center justify-center py-2 text-muted rounded-full focus:outline-none">
-        <svg class="w-4 h-4 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-        </svg>
+      <a href="#location" class="mn-item" data-target="location">
+        <span class="mn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
         <span data-i18n="mobileLocation">Location</span>
       </a>
     </div>
@@ -1821,24 +1919,7 @@
 
         let optionsHtml = "";
         if (item.options && item.options.length > 0) {
-          const chosenId = state.selectedOptions[item.id] || item.options[0].id;
-          optionsHtml = `
-            <div class="flex flex-wrap gap-1.5 mt-3" role="group" aria-label="${title} options">
-              ${item.options.map((opt) => {
-                const isSelected = opt.id === chosenId;
-                return `
-                  <button type="button" data-item-opt="${item.id}" data-opt-id="${opt.id}"
-                    class="opt-btn text-xs font-semibold px-3 py-1 rounded-full border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                      isSelected
-                        ? "bg-lightSage border-sage text-sage"
-                        : "bg-cream border-border text-muted hover:text-roast"
-                    }">
-                    ${getOptionLabel(opt)}
-                  </button>
-                `;
-              }).join("")}
-            </div>
-          `;
+          optionsHtml = `<p class="mt-3 text-xs font-semibold text-muted truncate">${item.options.map((o) => getOptionLabel(o)).join(" \u00b7 ")}</p>`;
         }
 
         return `
@@ -2808,5 +2889,255 @@
       });
     });
   </script>
+<script id="refine-js">
+
+window.__REFINE_ADAPTER = {
+  openBag: "openBagDrawer", addFn: "addToBag", hideZeroBadge: false,
+  lang: function () { return state.lang; },
+  fmt: function (n) { return formatRM(n); },
+  addLabel: function () { return t("addToBag"); },
+  describe: function (id) {
+    var it = MENU_ITEMS.find(function (m) { return m.id === id; });
+    if (!it || !it.options || !it.options.length) return null;
+    return {
+      title: getItemTitle(it), desc: getItemDesc(it),
+      groups: [{ key: "opt", kind: it.optionType || "option",
+        options: it.options.map(function (o) { return { id: o.id, label: getOptionLabel(o), price: o.price }; }) }],
+      price: function (s) { var o = it.options.find(function (x) { return x.id === s.opt; }) || it.options[0]; return o.price; }
+    };
+  },
+  commit: function (id, s) { state.selectedOptions[id] = s.opt; window.__REFINE_ADAPTER.origAdd(id); }
+};
+// show the lowest price on cards; the picker shows each variant's own price
+window.getActiveItemPrice = function (item) {
+  return item.options && item.options.length ? Math.min.apply(null, item.options.map(function (o) { return o.price; })) : item.price;
+};
+// old nav logic replaced by the new one
+window.setMobileNavActive = function () {};
+window.initMobileNav = function () {};
+
+(function () {
+  'use strict';
+  var A = window.__REFINE_ADAPTER;
+  var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Bottom navigation: measured sliding pill + scroll-spy ---------- */
+  function initNav() {
+    var nav = document.getElementById('mnav');
+    if (!nav) return;
+    var pill = nav.querySelector('.mn-pill');
+    var items = Array.prototype.slice.call(nav.querySelectorAll('.mn-item'));
+    var tabs = items.filter(function (i) { return i.dataset.target !== 'bag'; });
+    var active = null, locked = false, lockTimer = 0, ticking = false;
+
+    function place(animate) {
+      if (!active) return;
+      if (!animate) pill.style.transition = 'none';
+      pill.style.width = active.offsetWidth + 'px';
+      pill.style.transform = 'translate3d(' + active.offsetLeft + 'px,0,0)';
+      if (!animate) { void pill.offsetWidth; pill.style.transition = ''; }
+    }
+    function setActive(el, animate) {
+      if (el === active) return;
+      var first = !active;
+      active = el;
+      items.forEach(function (i) {
+        var on = i === el;
+        i.classList.toggle('is-active', on);
+        if (on) i.setAttribute('aria-current', 'true'); else i.removeAttribute('aria-current');
+      });
+      place(animate !== false && !first);
+    }
+    function spy() {
+      ticking = false;
+      if (locked) return;
+      var line = window.innerHeight * 0.4, cur = tabs[0];
+      tabs.forEach(function (t) {
+        var s = document.getElementById(t.dataset.target);
+        if (s && s.getBoundingClientRect().top <= line) cur = t;
+      });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = tabs[tabs.length - 1];
+      setActive(cur);
+    }
+    function unlockSoon(ms) {
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(function () { locked = false; spy(); }, ms);
+    }
+    window.addEventListener('scroll', function () {
+      if (locked) unlockSoon(150);
+      if (!ticking) { ticking = true; requestAnimationFrame(spy); }
+    }, { passive: true });
+
+    nav.addEventListener('click', function (e) {
+      var it = e.target.closest('.mn-item');
+      if (!it) return;
+      e.preventDefault();
+      var target = it.dataset.target;
+      if (target === 'bag') { if (typeof window[A.openBag] === 'function') window[A.openBag](); return; }
+      var sec = document.getElementById(target);
+      if (!sec) return;
+      locked = true; unlockSoon(1300);
+      setActive(it);
+      sec.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    // badge: bump on change, hide at zero
+    var badge = nav.querySelector('.mn-badge, #mobileBagBadge, #mobile-bag-badge, #mobileBagCount');
+    if (badge && 'MutationObserver' in window) {
+      var last = badge.textContent;
+      new MutationObserver(function () {
+        var txt = badge.textContent.trim();
+        if (A.hideZeroBadge) badge.hidden = (txt === '0' || txt === '');
+        if (txt !== last && txt !== '0') { badge.classList.remove('mn-bump'); void badge.offsetWidth; badge.classList.add('mn-bump'); }
+        last = txt;
+      }).observe(badge, { childList: true, characterData: true, subtree: true });
+      if (A.hideZeroBadge) badge.hidden = (badge.textContent.trim() === '0');
+    }
+
+    setActive(tabs[0], false); spy();
+    if ('ResizeObserver' in window) new ResizeObserver(function () { place(false); }).observe(nav);
+    window.addEventListener('resize', function () { place(false); });
+    window.addEventListener('load', function () { place(false); spy(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { place(false); });
+  }
+
+  /* ---------- Variant picker sheet ---------- */
+  var L = {
+    en: { pick: 'Choose your option', close: 'Close', temp: 'Temperature', tea: 'Tea blend', flavor: 'Flavor', size: 'Size', option: 'Choose one' },
+    zh: { pick: '请选择款式', close: '关闭', temp: '温度', tea: '茶款', flavor: '口味', size: '份量', option: '请选择' },
+    ms: { pick: 'Pilih pilihan anda', close: 'Tutup', temp: 'Suhu', tea: 'Jenis teh', flavor: 'Perisa', size: 'Saiz', option: 'Pilih satu' }
+  };
+  function tr(k) { var l = L[A.lang()] || L.en; return l[k] || L.en[k] || k; }
+
+  var ICON_HOT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v2M14 2v2M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></svg>';
+  var ICON_COLD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.9 7l14.2 10M19.1 7 4.9 17"/><path d="m9.5 3.5 2.5 2 2.5-2M9.5 20.5l2.5-2 2.5 2"/></svg>';
+  var ICON_LEAF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>';
+  var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  var ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  var ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+
+  function iconFor(group, opt) {
+    var id = String(opt.id).toLowerCase();
+    if (group.kind === 'temp') return /ice|cold|ais|sejuk/.test(id) ? ICON_COLD : ICON_HOT;
+    if (group.kind === 'tea') return ICON_LEAF;
+    return '';
+  }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  var root, sheet, cta, ctaPrice, ctaLabel, groupsEl, titleEl, descEl, kickerEl, closeBtn;
+  var cur = null, sel = {}, lastFocus = null, hideTimer = 0;
+
+  function build() {
+    root = document.createElement('div');
+    root.className = 'vs'; root.id = 'variantSheet'; root.setAttribute('aria-hidden', 'true');
+    root.innerHTML =
+      '<div class="vs-backdrop" data-vs-close></div>' +
+      '<section class="vs-sheet" role="dialog" aria-modal="true" aria-labelledby="vsTitle">' +
+        '<div class="vs-grab"></div>' +
+        '<header class="vs-head"><div><p class="vs-kicker" id="vsKicker"></p><h2 class="vs-title" id="vsTitle"></h2></div>' +
+        '<button type="button" class="vs-x" data-vs-close>' + ICON_X + '</button></header>' +
+        '<p class="vs-desc" id="vsDesc"></p>' +
+        '<div class="vs-groups" id="vsGroups"></div>' +
+        '<footer class="vs-foot"><button type="button" class="vs-cta" id="vsConfirm"><span class="vs-cta-l">' + ICON_PLUS + '<span id="vsCtaLabel"></span></span><span id="vsCtaPrice"></span></button></footer>' +
+      '</section>';
+    document.body.appendChild(root);
+    sheet = root.querySelector('.vs-sheet');
+    cta = root.querySelector('#vsConfirm'); ctaPrice = root.querySelector('#vsCtaPrice'); ctaLabel = root.querySelector('#vsCtaLabel');
+    groupsEl = root.querySelector('#vsGroups'); titleEl = root.querySelector('#vsTitle');
+    descEl = root.querySelector('#vsDesc'); kickerEl = root.querySelector('#vsKicker'); closeBtn = root.querySelector('.vs-x');
+
+    root.addEventListener('click', function (e) {
+      if (e.target.closest('[data-vs-close]')) { close(); return; }
+      var o = e.target.closest('.vs-opt');
+      if (o) { choose(o.dataset.group, o.dataset.opt); }
+    });
+    cta.addEventListener('click', confirm);
+    document.addEventListener('keydown', function (e) {
+      if (!root.classList.contains('is-open')) return;
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      if (e.key === 'Tab') {
+        var f = sheet.querySelectorAll('button:not([disabled])');
+        if (!f.length) return;
+        var a = f[0], z = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+        else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+      }
+    }, true);
+  }
+
+  function updatePrice() {
+    ctaPrice.textContent = A.fmt(cur.price(sel));
+  }
+  function choose(gk, oid) {
+    sel[gk] = oid;
+    groupsEl.querySelectorAll('.vs-opt[data-group="' + gk + '"]').forEach(function (b) {
+      b.setAttribute('aria-checked', String(b.dataset.opt === oid));
+    });
+    updatePrice();
+  }
+
+  function open(itemId) {
+    var d = A.describe(itemId);
+    if (!d) return false;
+    if (!root) build();
+    cur = d; cur.id = itemId; sel = {};
+    kickerEl.textContent = tr('pick');
+    titleEl.textContent = d.title;
+    descEl.textContent = d.desc || ''; descEl.style.display = d.desc ? '' : 'none';
+    closeBtn.setAttribute('aria-label', tr('close'));
+    ctaLabel.textContent = A.addLabel();
+
+    groupsEl.innerHTML = d.groups.map(function (g) {
+      sel[g.key] = g.options[0].id;
+      var list = g.options.length > 4 || g.options.some(function (o) { return String(o.label).length > 18; });
+      return '<div class="vs-group" role="radiogroup" aria-label="' + esc(tr(g.kind)) + '">' +
+        '<p class="vs-glabel">' + esc(tr(g.kind)) + '</p>' +
+        '<div class="vs-opts' + (list ? ' is-list' : '') + '">' +
+        g.options.map(function (o, i) {
+          var ic = iconFor(g, o);
+          return '<button type="button" class="vs-opt" role="radio" aria-checked="' + (i === 0) + '" data-group="' + esc(g.key) + '" data-opt="' + esc(o.id) + '">' +
+            (ic ? '<span class="vs-ico">' + ic + '</span>' : '') +
+            '<span class="vs-olabel">' + esc(o.label) +
+            (o.price != null ? '<span class="vs-oprice">' + esc(A.fmt(o.price)) + '</span>' : '') + '</span>' +
+            '<span class="vs-check">' + ICON_CHECK + '</span></button>';
+        }).join('') + '</div></div>';
+    }).join('');
+    updatePrice();
+
+    lastFocus = document.activeElement;
+    clearTimeout(hideTimer);
+    root.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('vs-lock');
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      root.classList.add('is-open');
+      var first = groupsEl.querySelector('.vs-opt'); if (first) first.focus({ preventScroll: true });
+    }); });
+    return true;
+  }
+  function close() {
+    if (!root || !root.classList.contains('is-open')) return;
+    root.classList.remove('is-open');
+    root.setAttribute('aria-hidden', 'true');
+    hideTimer = setTimeout(function () { document.documentElement.classList.remove('vs-lock'); }, 50);
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function confirm() {
+    var id = cur.id, s = Object.assign({}, sel);
+    close();
+    A.commit(id, s);
+  }
+
+  /* hook the site's own add-to-bag function: items with options → open picker, others → add straight away */
+  var orig = window[A.addFn];
+  window[A.addFn] = function (itemId) {
+    if (!open(itemId)) return orig.apply(this, arguments);
+  };
+  A.origAdd = orig;
+
+  if (A.after) A.after();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNav); else initNav();
+})();
+
+</script>
 </body>
 </html>
