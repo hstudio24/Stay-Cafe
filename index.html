@@ -1065,7 +1065,7 @@ html.vs-lock { overflow: hidden; }
   </div>
 
   <!-- ==================== IN-PAGE TOAST NOTIFICATION ==================== -->
-  <div id="toastContainer" aria-live="polite" class="fixed top-20 right-4 left-4 sm:left-auto sm:w-80 z-50 pointer-events-none flex flex-col gap-2"></div>
+  <div id="toastContainer" aria-live="polite" class="fixed top-20 right-4 left-4 sm:left-auto sm:w-80 z-[70] pointer-events-none flex flex-col gap-2"></div>
 
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
@@ -2345,7 +2345,9 @@ html.vs-lock { overflow: hidden; }
       updateReviewButtonState();
     }
 
+    let bagCloseTimer = null;
     function openBagDrawer() {
+      clearTimeout(bagCloseTimer);
       const overlay = document.getElementById("bagDrawerOverlay");
       const backdrop = document.getElementById("bagBackdrop");
       const panel = document.getElementById("bagDrawerPanel");
@@ -2364,7 +2366,8 @@ html.vs-lock { overflow: hidden; }
       const panel = document.getElementById("bagDrawerPanel");
       backdrop.classList.add("opacity-0");
       panel.classList.add("translate-x-full");
-      setTimeout(() => {
+      clearTimeout(bagCloseTimer);
+      bagCloseTimer = setTimeout(() => {
         overlay.classList.add("hidden");
         overlay.setAttribute("aria-hidden", "true");
         document.body.style.overflow = "";
@@ -2883,8 +2886,13 @@ html.vs-lock { overflow: hidden; }
       // Escape key closes drawer/modal
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
-          closeOrderSummaryModal();
-          closeBagDrawer();
+          // close only the top-most layer: modal first, then drawer
+          const modal = document.getElementById("summaryModalOverlay");
+          if (!modal.classList.contains("hidden")) {
+            closeOrderSummaryModal();
+          } else if (!document.getElementById("bagDrawerOverlay").classList.contains("hidden")) {
+            closeBagDrawer();
+          }
         }
       });
     });
